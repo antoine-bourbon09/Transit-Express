@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transit Express v17 — Version Corrigée Île-de-France</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Bandeaux flottants de notifications -->
+  <div id="banner-stack" aria-live="polite"></div>
+
+  <!-- Écran de connexion -->
+  <div id="login-screen" class="screen active">
+    <div class="login-box">
+      <div class="login-logo">🗺️</div>
+      <h1>Transit Express <span class="badge">v17</span></h1>
+      <p class="tagline">Exploitation, Flotte, RH, Finances, Chantiers, Territoire & Contrats — Île-de-France</p>
+      <input id="username-input" type="text" placeholder="Nom de compte (ex: Camille)" maxlength="20" />
+      <button id="login-btn">Jouer / Créer un compte</button>
+      <div id="accounts-list"></div>
+      <p class="hint">💡 Sauvegarde automatique dans votre navigateur (localStorage).</p>
+    </div>
+  </div>
+
+  <!-- Écran de jeu -->
+  <div id="game-screen" class="screen">
+    <header id="topbar">
+      <div class="topbar-group">
+        <div class="stat clickable" id="stat-budget-btn" title="Graphique budget, variations & emprunts">
+          <span class="label">💰 Budget</span>
+          <span id="stat-budget">—</span>
+        </div>
+        <div class="stat"><span class="label">📅 Date</span><span id="stat-date">—</span></div>
+        <div class="stat"><span class="label">🕐 Heure</span><span id="stat-time">—</span></div>
+        <div class="stat clickable" id="stat-phase-btn" title="Progression & objectifs de l'entreprise"><span class="label">🏛️ Phase</span><span id="stat-phase">1</span></div>
+      </div>
+
+      <div class="topbar-group">
+        <div class="stat clickable" id="stat-pax-btn" title="Graphique des passagers">
+          <span class="label">👥 Voyageurs/j</span>
+          <span id="stat-pax">0</span>
+        </div>
+        <div class="stat clickable" id="stat-sat-btn" title="Satisfaction & publicité">
+          <span class="label">⭐ Satisfaction</span>
+          <span id="stat-sat">85%</span>
+        </div>
+        <div class="stat clickable" id="stat-alerts-btn" title="Alertes & notifications">
+          <span class="label">🔔 Alertes</span>
+          <span id="stat-alerts">0</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="speed-controls" title="Raccourci : Espace = Pause / Normal">
+          <button data-speed="0" title="Pause">⏸</button>
+          <button data-speed="normal" class="active" title="Normal">1x</button>
+          <button data-speed="x1" title="Rapide">2x</button>
+          <button data-speed="x2" title="Très rapide">4x</button>
+        </div>
+        <button id="btn-save" class="icon-btn" title="Sauvegarder">💾</button>
+        <button id="btn-menu" class="icon-btn" title="Menu principal">☰</button>
+      </div>
+    </header>
+
+    <div id="main-area">
+      <!-- Panneau gauche -->
+      <aside id="left-panel">
+        <div class="panel-header">
+          <h3>Réseau & Gestion</h3>
+          <span id="network-summary-badge" class="pill-badge">0 ligne</span>
+        </div>
+        <button id="btn-new-line" class="primary">➕ Créer une ligne / bâtiment</button>
+
+        <div class="quick-nav" id="management-nav">
+          <button id="btn-open-dashboard" class="nav-tile"><span>📊</span><span>Tableau de bord</span></button>
+          <button id="btn-open-tarifs" class="nav-tile"><span>🎫</span><span>Tarifs & Navigo</span></button>
+          <button id="btn-open-rh" class="nav-tile"><span>👷</span><span>RH & Syndicats</span></button>
+          <button id="btn-open-finances" class="nav-tile"><span>💶</span><span>Comptabilité</span></button>
+          <button id="btn-open-securite" class="nav-tile"><span>🛡️</span><span>Sécurité & Fraude</span></button>
+          <button id="btn-open-contracts" class="nav-tile"><span>📜</span><span>Contrats & Pub</span></button>
+          <button id="btn-open-milestones" class="nav-tile"><span>🏆</span><span>Progression</span></button>
+          <button id="btn-open-fleet" class="nav-tile"><span>🧰</span><span>Parc & Dépôts</span></button>
+        </div>
+
+        <!-- Mode Création -->
+        <div id="creation-panel" class="hidden">
+          <h4 id="creation-title">Mode Création</h4>
+          <div id="creation-category-switch" class="row-2" style="margin-bottom:8px">
+            <button id="btn-cat-lines" class="secondary active-step">🚇 Lignes</button>
+            <button id="btn-cat-buildings" class="secondary">🏢 Bâtiments</button>
+          </div>
+
+          <div id="lines-creation-box">
+            <div id="mode-selector">
+              <label class="field-label">Mode de transport</label>
+              <div id="mode-list"></div>
+            </div>
+            <div id="draft-config" class="hidden">
+              <label class="field-label">Nom & couleur de la ligne</label>
+              <div class="inline-name-color">
+                <input type="text" id="draft-name" class="text-input" maxlength="20" />
+                <input type="color" id="draft-color" class="color-input-sm" />
+              </div>
+
+              <div class="draft-step" id="draft-step-info">Cliquez sur les gares pour tracer la ligne.</div>
+
+              <div class="cost-breakdown" id="draft-cost-box">
+                <div class="cost-row"><span>Stations</span><span id="cost-stations">0 €</span></div>
+                <div class="cost-row"><span>Kilométrage</span><span id="cost-km">0 €</span></div>
+                <div class="cost-row"><span>Ouvrages Seine</span><span id="cost-seine">0 €</span></div>
+                <div class="cost-row"><span>Dépôt (gare)</span><span id="cost-depot">0 €</span></div>
+                <div class="cost-row"><span>Ouvriers chantier</span><span id="cost-workers">0 €</span></div>
+                <div class="cost-row total"><span>Total estimé</span><span id="cost-total">0 €</span></div>
+              </div>
+
+              <div class="draft-actions">
+                <div class="row-2">
+                  <button id="btn-undo-station" class="secondary" title="Retirer la dernière gare">↩ Annuler</button>
+                  <button id="btn-reverse-draft" class="secondary" title="Inverser le sens">⇄ Inverser</button>
+                </div>
+                <button id="btn-place-depot" class="secondary">🏭 Placer le dépôt sur une gare</button>
+                <button id="btn-confirm-line" class="primary">✔ Lancer le chantier</button>
+                <button id="btn-cancel-line" class="secondary danger">✖ Quitter</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="buildings-creation-box" class="hidden">
+            <label class="field-label">Type de bâtiment</label>
+            <div id="building-type-list" class="stack-sm">
+              <button class="mode-btn" data-btype="depot"><span>🏭</span><span>Dépôt véhicules (1-2 lignes)</span><span class="cost">dès 140 k€</span></button>
+              <button class="mode-btn" data-btype="control_center"><span>🛡️</span><span>Centre de Contrôle</span><span class="cost">1,20 M€</span></button>
+              <button class="mode-btn" data-btype="staff_local"><span>🧹</span><span>Local Personnel (par ligne)</span><span class="cost">480 k€</span></button>
+            </div>
+            <div id="building-draft-info" class="draft-step">Sélectionnez un type puis cliquez sur une gare.</div>
+            <div id="building-target-picker" style="margin-bottom:8px"></div>
+            <button id="btn-confirm-building" class="primary">✔ Construire le bâtiment</button>
+          </div>
+        </div>
+
+        <div class="section-label-row">
+          <h3>Mes lignes</h3>
+          <span id="fleet-health-badge" class="muted"></span>
+        </div>
+        <div id="lines-list"></div>
+
+        <hr>
+        <h3>Chantiers en cours</h3>
+        <div id="construction-list"><p class="muted">Aucun chantier actif.</p></div>
+      </aside>
+
+      <!-- Carte SVG Cartographique Réaliste v13 -->
+      <main id="map-container">
+        <svg id="map" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+              <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(30, 58, 95, 0.06)" stroke-width="1"/>
+            </pattern>
+            <linearGradient id="landGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f6f3ec"/>
+              <stop offset="55%" stop-color="#efeae0"/>
+              <stop offset="100%" stop-color="#e7e0d2"/>
+            </linearGradient>
+            <linearGradient id="riverGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#4e8ec2"/>
+              <stop offset="50%" stop-color="#62a2d6"/>
+              <stop offset="100%" stop-color="#4b89bc"/>
+            </linearGradient>
+            <filter id="lineGlow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0f172a" flood-opacity="0.28"/>
+            </filter>
+            <filter id="stationShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#0f172a" flood-opacity="0.35"/>
+            </filter>
+          </defs>
+
+          <g id="map-viewport">
+            <!-- Fond territorial & trame -->
+            <rect width="1000" height="900" fill="url(#landGrad)" />
+            <rect width="1000" height="900" fill="url(#grid)" />
+
+            <!-- Espaces verts / bois réalistes (Vincennes, Boulogne, Nord-Est) -->
+            <g id="parks-layer" opacity="0.72">
+              <path d="M 830 430 Q 895 415 955 445 Q 960 500 900 515 Q 845 505 830 430 Z" fill="#cde2c7" stroke="#b3cfa9" stroke-width="1.2"/>
+              <text x="895" y="472" class="geo-tag">Bois de Vincennes</text>
+
+              <path d="M 165 445 Q 210 435 225 495 Q 205 555 155 545 Q 140 490 165 445 Z" fill="#cde2c7" stroke="#b3cfa9" stroke-width="1.2"/>
+              <text x="186" y="498" class="geo-tag">Bois de Boulogne</text>
+
+              <path d="M 75 640 Q 145 620 175 685 Q 150 755 80 760 Q 40 710 75 640 Z" fill="#d3e6cc" stroke="#b8d4ae" stroke-width="1"/>
+              <text x="112" y="702" class="geo-tag">Forêt de Versailles</text>
+            </g>
+
+            <!-- Axes structurants / périphérique en filigrane -->
+            <g id="infra-bg-layer" opacity="0.45">
+              <ellipse cx="520" cy="460" rx="225" ry="180" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-dasharray="10,5"/>
+              <text x="520" y="272" class="infra-tag">BD PÉRIPHÉRIQUE</text>
+            </g>
+
+            <!-- Calque Zones (affiché via bouton Zones) -->
+            <g id="zones-overlay-layer" class="hidden">
+              <ellipse cx="520" cy="460" rx="430" ry="350" fill="rgba(148, 163, 184, 0.14)" stroke="#64748b" stroke-width="2" stroke-dasharray="7,5"/>
+              <ellipse cx="520" cy="460" rx="255" ry="205" fill="rgba(37, 99, 235, 0.08)" stroke="#2563eb" stroke-width="2" stroke-dasharray="7,5"/>
+              <text x="520" y="302" class="zone-label-svg">ZONE 1 — PARIS INTRAMUROS</text>
+              <text x="520" y="218" class="zone-label-svg">ZONES 2–3 — PETITE COURONNE</text>
+              <text x="520" y="102" class="zone-label-svg">ZONES 4–5 — GRANDE COURONNE</text>
+            </g>
+
+            <!-- Seine & Marne avec berges -->
+            <g id="rivers-layer">
+              <path d="M 1000 380 Q 850 400, 720 470 T 520 490 T 380 480 T 250 510 T 120 560 T 0 600"
+                    fill="none" stroke="#3b78ab" stroke-width="31" stroke-linecap="round" opacity="0.55"/>
+              <path d="M 1000 380 Q 850 400, 720 470 T 520 490 T 380 480 T 250 510 T 120 560 T 0 600"
+                    fill="none" stroke="url(#riverGrad)" stroke-width="23" stroke-linecap="round"/>
+              <path d="M 1000 380 Q 850 400, 720 470 T 520 490 T 380 480 T 250 510 T 120 560 T 0 600"
+                    fill="none" stroke="#bae0ff" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+
+              <path d="M 1000 500 Q 900 490, 750 505 T 690 500"
+                    fill="none" stroke="#3b78ab" stroke-width="17" stroke-linecap="round" opacity="0.45"/>
+              <path d="M 1000 500 Q 900 490, 750 505 T 690 500"
+                    fill="none" stroke="#62a2d6" stroke-width="12" stroke-linecap="round"/>
+
+              <text x="295" y="534" class="river-label">La Seine</text>
+              <text x="845" y="486" class="river-label">La Marne</text>
+            </g>
+
+            <!-- Limites couronnes subtiles -->
+            <ellipse cx="520" cy="460" rx="255" ry="205" fill="none" stroke="#9aa3b2" stroke-width="1.6" stroke-dasharray="8,6" opacity="0.65"/>
+            <ellipse cx="520" cy="460" rx="430" ry="350" fill="none" stroke="#adb5c2" stroke-width="1.4" stroke-dasharray="4,6" opacity="0.55"/>
+
+            <g id="lines-layer" filter="url(#lineGlow)"></g>
+            <g id="vehicles-layer"></g>
+            <g id="depots-layer"></g>
+            <g id="stations-layer" filter="url(#stationShadow)"></g>
+            <g id="draft-layer"></g>
+          </g>
+        </svg>
+
+        <!-- Calque Canvas hybride haute fluidité (véhicules, sillage et flux temps réel) -->
+        <canvas id="map-hybrid-canvas"></canvas>
+
+        <!-- Carte flottante d'information au survol d'une gare -->
+        <div id="map-tooltip" class="map-tooltip hidden"></div>
+
+        <div id="map-overlays" class="map-overlays">
+          <button type="button" class="overlay-btn" id="ov-zones" title="Afficher les zones tarifaires">🗺 Zones</button>
+          <button type="button" class="overlay-btn" id="ov-hubs" title="Mettre en évidence les hubs et gares non desservies">🔄 Hubs</button>
+          <button type="button" class="overlay-btn" id="ov-flow" title="Épaisseur des lignes selon le trafic">📊 Flux</button>
+          <button type="button" class="overlay-btn" id="ov-demand" title="Zones de demande territoriale">🏙️ Territoire</button>
+        </div>
+
+        <div class="map-legend" id="map-legend">
+          <span class="leg-item"><i class="dot-hub"></i> Pôle / Hub</span>
+          <span class="leg-item"><i class="dot-st"></i> Gare</span>
+          <span class="leg-item"><i class="dot-pot"></i> Potentielle</span>
+          <span class="leg-item"><i class="dot-veh"></i> Rame/Bus</span>
+        </div>
+
+        <div class="map-zoom-controls">
+          <button type="button" id="zoom-in" title="Zoom avant">+</button>
+          <button type="button" id="zoom-out" title="Zoom arrière">−</button>
+          <button type="button" id="zoom-reset" title="Recentrer la carte">⌖</button>
+        </div>
+
+        <div id="map-hint"></div>
+      </main>
+
+      <!-- Panneau droit -->
+      <aside id="right-panel">
+        <h3 id="right-title">Sélection</h3>
+        <div id="right-content">
+          <div class="empty-state">
+            <div class="empty-icon">🗺️</div>
+            <p>Cliquez sur une <strong>gare</strong> ou une <strong>ligne</strong> pour afficher ses détails, son diagnostic et ses actions.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="bottombar">
+      <div id="event-log"></div>
+      <div class="fraud-badge" id="fraud-badge">Fraude : 14%</div>
+      <span class="shortcut-hint">Molette : Zoom · Clic-glisser : Déplacer · Espace : Pause</span>
+    </footer>
+  </div>
+
+  <!-- Modale de confirmation in-game -->
+  <div id="confirm-overlay" class="hidden modal-backdrop-high">
+    <div id="confirm-box" class="confirm-box">
+      <h3 id="confirm-title">Confirmation</h3>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button id="confirm-cancel-btn" class="secondary">Annuler</button>
+        <button id="confirm-ok-btn" class="primary">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale polyvalente -->
+  <div id="modal-overlay" class="hidden">
+    <div id="modal-box">
+      <div id="modal-header">
+        <h3 id="modal-title">Informations</h3>
+        <button id="modal-close" aria-label="Fermer">✖</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/gameplay.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/v18.js"></script>
+  <script src="js/v19.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
